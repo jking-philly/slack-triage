@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slack Triage — June 6, 2026</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3250;
+      --accent-red: #ff4d6d;
+      --accent-yellow: #f5a623;
+      --accent-blue: #4d8ef5;
+      --accent-green: #2ecc71;
+      --text-primary: #e8eaf0;
+      --text-secondary: #8b90a7;
+      --text-muted: #555c7a;
+      --slack-purple: #4a154b;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --mono: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: linear-gradient(135deg, #1a1d27 0%, #12142a 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 28px 40px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .slack-icon {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+    }
+
+    .header-text h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--text-primary);
+    }
+
+    .header-text .meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .header-badge {
+      margin-left: auto;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    /* ── Summary Bar ── */
+    .summary-bar {
+      display: flex;
+      gap: 12px;
+      padding: 16px 40px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .summary-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+
+    .chip-now { background: rgba(255, 77, 109, 0.12); color: var(--accent-red); border: 1px solid rgba(255, 77, 109, 0.25); }
+    .chip-today { background: rgba(245, 166, 35, 0.12); color: var(--accent-yellow); border: 1px solid rgba(245, 166, 35, 0.25); }
+    .chip-week { background: rgba(77, 142, 245, 0.12); color: var(--accent-blue); border: 1px solid rgba(77, 142, 245, 0.25); }
+    .chip-ignore { background: rgba(139, 144, 167, 0.1); color: var(--text-muted); border: 1px solid rgba(139, 144, 167, 0.15); }
+
+    .chip-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* ── Main Layout ── */
+    .main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 32px 40px 60px;
+    }
+
+    /* ── Section ── */
+    .section { margin-bottom: 40px; }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .priority-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .badge-now { background: rgba(255, 77, 109, 0.15); color: var(--accent-red); border: 1px solid rgba(255,77,109,0.3); }
+    .badge-today { background: rgba(245, 166, 35, 0.15); color: var(--accent-yellow); border: 1px solid rgba(245,166,35,0.3); }
+    .badge-week { background: rgba(77, 142, 245, 0.15); color: var(--accent-blue); border: 1px solid rgba(77,142,245,0.3); }
+    .badge-ignore { background: rgba(139, 144, 167, 0.1); color: var(--text-muted); border: 1px solid rgba(139,144,167,0.2); }
+
+    .section-line {
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── Thread Card ── */
+    .thread-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 14px;
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+
+    .thread-card:hover { border-color: #3d4268; }
+
+    .thread-card.priority-now { border-left: 3px solid var(--accent-red); }
+    .thread-card.priority-today { border-left: 3px solid var(--accent-yellow); }
+    .thread-card.priority-week { border-left: 3px solid var(--accent-blue); }
+
+    .card-header {
+      padding: 16px 20px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .channel-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--surface2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .card-meta { flex: 1; min-width: 0; }
+
+    .card-source {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+
+    .card-source span {
+      font-weight: 400;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .card-from {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .card-timestamp {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      font-family: var(--mono);
+    }
+
+    .ask-block {
+      padding: 0 20px 14px 64px;
+    }
+
+    .ask-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .ask-text {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* ── Response block ── */
+    .response-block {
+      margin: 0 20px 16px 64px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .response-header {
+      padding: 8px 14px;
+      background: rgba(255,255,255,0.03);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .response-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .copy-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--text-muted);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      padding: 2px 8px;
+      font-family: var(--font);
+      transition: all 0.15s;
+    }
+
+    .copy-btn:hover { border-color: #4d8ef5; color: var(--accent-blue); }
+    .copy-btn.copied { border-color: var(--accent-green); color: var(--accent-green); }
+
+    .response-text {
+      padding: 12px 14px;
+      font-size: 13px;
+      color: var(--text-primary);
+      line-height: 1.6;
+      white-space: pre-wrap;
+      font-family: var(--font);
+    }
+
+    /* ── Ignore section ── */
+    .ignore-section { margin-top: 40px; }
+
+    .ignore-list {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .ignore-item {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .ignore-item:last-child { border-bottom: none; }
+
+    .ignore-bullet {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      margin-top: 7px;
+      flex-shrink: 0;
+    }
+
+    .ignore-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      min-width: 200px;
+    }
+
+    .ignore-reason {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* ── Footer ── */
+    .footer {
+      text-align: center;
+      padding: 24px;
+      font-size: 11px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      margin-top: 20px;
+    }
+
+    /* ── Urgency indicator pulse ── */
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .pulse-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-red);
+      animation: pulse 1.8s ease-in-out infinite;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    @media (max-width: 640px) {
+      .header { padding: 20px; }
+      .summary-bar { padding: 12px 20px; flex-wrap: wrap; }
+      .main { padding: 20px; }
+      .ask-block, .response-block { margin-left: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <svg class="slack-icon" viewBox="0 0 54 54" xmlns="http://www.w3.org/2000/svg">
+    <g fill="none" fill-rule="evenodd">
+      <path d="M19.712.133a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386h5.376V5.52A5.381 5.381 0 0 0 19.712.133m0 14.365H5.376A5.381 5.381 0 0 0 0 19.884a5.381 5.381 0 0 0 5.376 5.387h14.336a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386" fill="#36C5F0"/>
+      <path d="M53.76 19.884a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386v5.387h5.376a5.381 5.381 0 0 0 5.376-5.387m-14.336 0V5.52A5.381 5.381 0 0 0 34.048.133a5.381 5.381 0 0 0-5.376 5.387v14.364a5.381 5.381 0 0 0 5.376 5.387 5.381 5.381 0 0 0 5.376-5.387" fill="#2EB67D"/>
+      <path d="M34.048 54a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386h-5.376v5.386A5.381 5.381 0 0 0 34.048 54m0-14.365h14.336a5.381 5.381 0 0 0 5.376-5.386 5.381 5.381 0 0 0-5.376-5.387H34.048a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386" fill="#ECB22E"/>
+      <path d="M0 34.249a5.381 5.381 0 0 0 5.376 5.386 5.381 5.381 0 0 0 5.376-5.386v-5.387H5.376A5.381 5.381 0 0 0 0 34.249m14.336 0v14.364A5.381 5.381 0 0 0 19.712 54a5.381 5.381 0 0 0 5.376-5.387V34.249a5.381 5.381 0 0 0-5.376-5.387 5.381 5.381 0 0 0-5.376 5.387" fill="#E01E5A"/>
+    </g>
+  </svg>
+  <div class="header-text">
+    <h1>Slack Triage Report</h1>
+    <div class="meta">Saturday, June 6, 2026 &nbsp;·&nbsp; Justin King &nbsp;·&nbsp; Boomi</div>
+  </div>
+  <div class="header-badge">4 threads need action</div>
+</div>
+
+<div class="summary-bar">
+  <div class="summary-chip chip-now"><div class="chip-dot"></div> 1 Respond Now</div>
+  <div class="summary-chip chip-today"><div class="chip-dot"></div> 1 Respond Monday</div>
+  <div class="summary-chip chip-week"><div class="chip-dot"></div> 2 Respond This Week</div>
+  <div class="summary-chip chip-ignore"><div class="chip-dot"></div> 5 No Action Needed</div>
+</div>
+
+<div class="main">
+
+  <!-- RESPOND NOW -->
+  <div class="section">
+    <div class="section-header">
+      <div class="priority-badge badge-now"><span class="pulse-dot"></span>Respond Now</div>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="thread-card priority-now">
+      <div class="card-header">
+        <div class="channel-icon">🏢</div>
+        <div class="card-meta">
+          <div class="card-source">#account-deckers-internal <span>· channel</span></div>
+          <div class="card-from">Lena Nguyen + Schoeberl, Anand Mehta tagged</div>
+        </div>
+        <div class="card-timestamp">Jun 5 · 3:04 PM EDT</div>
+      </div>
+      <div class="ask-block">
+        <div class="ask-label">Ask</div>
+        <div class="ask-text">Lena tagged Justin directly on a <strong>$262K deal-blocking OTEL issue</strong> — Deckers' Siva won't sign and is blocking additional production onboards until OTEL is resolved. Team worked around Justin being out (Marty Welsh pulled in, Sarah Forrest clarified OTEL is enabled but Datadog integration is the gap), but the commercial situation is unresolved and Justin was a named stakeholder. No response from Justin visible in channel.</div>
+      </div>
+      <div class="response-block">
+        <div class="response-header">
+          <span class="response-label">Suggested Response</span>
+          <button class="copy-btn" onclick="copyText(this, 'resp-deckers')">Copy</button>
+        </div>
+        <div class="response-text" id="resp-deckers">Lena, looping back in. Sounds like the team made progress on the OTEL/Datadog framing — OTEL is enabled on the account, the issue is on the customer's integration to Datadog, and Support is engaged. Before I weigh in further, where do we stand as of this morning? Do we have a resolution date to give Siva, or is the Support call with Mathew still pending? I want to make sure we're moving toward closing the narrative gap with the customer before Monday.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESPOND TODAY -->
+  <div class="section">
+    <div class="section-header">
+      <div class="priority-badge badge-today">Respond Monday</div>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="thread-card priority-today">
+      <div class="card-header">
+        <div class="channel-icon">💬</div>
+        <div class="card-meta">
+          <div class="card-source">DM — Michael Bachman <span>· direct message</span></div>
+          <div class="card-from">Multiquip thread left unanswered</div>
+        </div>
+        <div class="card-timestamp">Jun 5 · 4:22 PM EDT</div>
+      </div>
+      <div class="ask-block">
+        <div class="ask-label">Ask</div>
+        <div class="ask-text">In a longer conversation about Hajoca, Companion overviews, and Jim/Kesha/Steve Lucas comms, Bachman dropped "Also, Multiquip..." followed by "Do you have a sec?" Justin addressed the rest of the thread but the Multiquip question was never answered specifically.</div>
+      </div>
+      <div class="response-block">
+        <div class="response-header">
+          <span class="response-label">Suggested Response</span>
+          <button class="copy-btn" onclick="copyText(this, 'resp-bachman')">Copy</button>
+        </div>
+        <div class="response-text" id="resp-bachman">Hey Mike, missed the Multiquip piece — what's the status there? Fill me in.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESPOND THIS WEEK -->
+  <div class="section">
+    <div class="section-header">
+      <div class="priority-badge badge-week">Respond This Week</div>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="thread-card priority-week">
+      <div class="card-header">
+        <div class="channel-icon">👥</div>
+        <div class="card-meta">
+          <div class="card-source">Group DM — Brobst, Schoeberl, Warg, Crist, Welsh, McPherson <span>· group DM</span></div>
+          <div class="card-from">Jake Brobst scheduling Tuesday 2pm ET meeting</div>
+        </div>
+        <div class="card-timestamp">Jun 5 · 11:34 AM EDT</div>
+      </div>
+      <div class="ask-block">
+        <div class="ask-label">Ask</div>
+        <div class="ask-text">Jake sent an invite for Tuesday 2pm ET. Eric and Marty confirmed. Schoeberl said to book it (he'll be on a flight). Justin hasn't weighed in.</div>
+      </div>
+      <div class="response-block">
+        <div class="response-header">
+          <span class="response-label">Suggested Response</span>
+          <button class="copy-btn" onclick="copyText(this, 'resp-groupdm')">Copy</button>
+        </div>
+        <div class="response-text" id="resp-groupdm">Tuesday 2pm works for me. I'm on it.</div>
+      </div>
+    </div>
+
+    <div class="thread-card priority-week">
+      <div class="card-header">
+        <div class="channel-icon">🤖</div>
+        <div class="card-meta">
+          <div class="card-source">#qad-boomi-companion-engagement <span>· channel thread</span></div>
+          <div class="card-from">Jeremy Eastburn — OOO notice</div>
+        </div>
+        <div class="card-timestamp">Jun 5 · 10:00 AM EDT</div>
+      </div>
+      <div class="ask-block">
+        <div class="ask-label">Ask</div>
+        <div class="ask-text">Jeremy flagged he'll be OOO all next week and told Justin his calendar is open so Justin can schedule QAD invites as needed. Needs a quick acknowledge.</div>
+      </div>
+      <div class="response-block">
+        <div class="response-header">
+          <span class="response-label">Suggested Response</span>
+          <button class="copy-btn" onclick="copyText(this, 'resp-qad')">Copy</button>
+        </div>
+        <div class="response-text" id="resp-qad">Got it, Jeremy. I'll schedule as needed. Enjoy the time off.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- IGNORE -->
+  <div class="ignore-section">
+    <div class="section-header">
+      <div class="priority-badge badge-ignore">No Action Needed</div>
+      <div class="section-line"></div>
+    </div>
+    <div class="ignore-list">
+      <div class="ignore-item">
+        <div class="ignore-bullet"></div>
+        <div class="ignore-name">DM — Adam Bedenbaugh</div>
+        <div class="ignore-reason">Asked about MCS gateway sizing slide. Justin redirected to Andrew Soda. Bedenbaugh replied "Thanks!" — closed.</div>
+      </div>
+      <div class="ignore-item">
+        <div class="ignore-bullet"></div>
+        <div class="ignore-name">DM — Andrew Soda</div>
+        <div class="ignore-reason">Address update + calendar hold for Schoeberl visit. Justin addressed both. No open ask remaining.</div>
+      </div>
+      <div class="ignore-item">
+        <div class="ignore-bullet"></div>
+        <div class="ignore-name">DM — Dave Lesshafft</div>
+        <div class="ignore-reason">Casual location banter around an 11:30 call. Justin closed the loop. Done.</div>
+      </div>
+      <div class="ignore-item">
+        <div class="ignore-bullet"></div>
+        <div class="ignore-name">Group DM — Brobst / Warg / Lara Aje</div>
+        <div class="ignore-reason">Andrew Warg's "Put me in coach!" message. Justin replied. No open ask.</div>
+      </div>
+      <div class="ignore-item">
+        <div class="ignore-bullet"></div>
+        <div class="ignore-name">#acct-manpowergroup-dashboard</div>
+        <div class="ignore-reason">Andy Wieman mentioned Justin in a coordination note to Dominic/Andrew Chez. No direct ask on Justin — team is working it.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  Generated by Justin's Strategic Chief of Staff &nbsp;·&nbsp; Boomi Enterprise Sales &nbsp;·&nbsp; June 6, 2026
+</div>
+
+<script>
+  function copyText(btn, id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    navigator.clipboard.writeText(el.innerText.trim()).then(() => {
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = 'Copy';
+        btn.classList.remove('copied');
+      }, 2000);
+    });
+  }
+</script>
+
+</body>
+</html>
